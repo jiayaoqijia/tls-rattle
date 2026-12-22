@@ -1,0 +1,186 @@
+-- What holds in the loops, and what each `while` brings down to end.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.tls_signatures.crate.given use
+    ecdsa-write_integer-given, ed25519-impl-Curve-mul2-given, ed25519-impl-Curve-mul_base-given,
+    ed25519-impl-Curve-step-given, field-from_be-given, field-from_le-given, field-impl-Field-pow-given,
+    field-to_be-given, field-to_le-given, hash-hmac_sha256-given, hash-impl-Hash-digest-given,
+    rsa-bytes_of-given, rsa-copy_into-given, rsa-impl-Modulus-double-given, rsa-impl-Modulus-mul-given,
+    rsa-is_less-given, rsa-limbs_of-given, rsa-mgf1-given, rsa-public_operation-given, rsa-r_squared-given,
+    rsa-strip_zeros-given, rsa-sub_assign-given, rsa-verify_pss-given, scheme-impl-Scheme-from_code-given,
+    weierstrass-impl-Curve-mul2-given, weierstrass-impl-Curve-step-given
+from RattleGenerated.Prelude use length, ⊤, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+
+abbrev pub ed25519-impl-Curve-step {𝓁} : ed25519-impl-Curve-step-given {𝓁, _}
+ed25519-impl-Curve-step = record {
+  loop-acc = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.tables - now.i;
+}
+
+abbrev pub ed25519-impl-Curve-mul_base {𝓁} : ed25519-impl-Curve-mul_base-given {𝓁, _}
+ed25519-impl-Curve-mul_base = record {
+  loop-i = λ now. now.i ≤ 32;
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub ed25519-impl-Curve-mul2 {𝓁} : ed25519-impl-Curve-mul2-given {𝓁, _}
+ed25519-impl-Curve-mul2 = record {
+  loop-i = λ now. now.i ≤ 32;
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub weierstrass-impl-Curve-step {𝓁} : weierstrass-impl-Curve-step-given {𝓁, _}
+weierstrass-impl-Curve-step = record {
+  loop-acc = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.tables - now.i;
+}
+
+abbrev pub weierstrass-impl-Curve-mul2 {𝓁} : weierstrass-impl-Curve-mul2-given {𝓁, _}
+weierstrass-impl-Curve-mul2 = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.u - now.i;
+}
+
+abbrev pub ecdsa-write_integer {𝓁} : ecdsa-write_integer-given {𝓁, _}
+ecdsa-write_integer = record {
+  loop-skip = λ now. ⊤;
+  loop-skip-measure = λ now. length now.bytes - now.skip;
+}
+
+abbrev pub scheme-impl-Scheme-from_code {𝓁} : scheme-impl-Scheme-from_code-given {𝓁, _}
+scheme-impl-Scheme-from_code = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. 9 - now.i;
+}
+
+abbrev pub hash-impl-Hash-digest {𝓁} : hash-impl-Hash-digest-given {𝓁, _}
+hash-impl-Hash-digest = record {
+  loop-part = λ now. ⊤;
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. 64 - now.i;
+}
+
+abbrev pub hash-hmac_sha256 {𝓁} : hash-hmac_sha256-given {𝓁, _}
+hash-hmac_sha256 = record {
+  loop-i = λ now. ⊤;
+  loop-i-else-len-gt64 = λ now. ⊤;
+  loop-i-else-len-gt64-measure = λ now. 64 - now.i;
+  loop-i-2 = λ now. ⊤;
+  loop-part = λ now. ⊤;
+}
+
+abbrev pub field-from_be {𝓁} : field-from_be-given {𝓁, _}
+field-from_be = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub field-from_le {𝓁} : field-from_le-given {𝓁, _}
+field-from_le = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub field-to_be {𝓁} : field-to_be-given {𝓁, _}
+field-to_be = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub field-to_le {𝓁} : field-to_le-given {𝓁, _}
+field-to_le = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub field-impl-Field-pow {𝓁} : field-impl-Field-pow-given {𝓁, _}
+field-impl-Field-pow = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub rsa-limbs_of {𝓁} : rsa-limbs_of-given {𝓁, _}
+rsa-limbs_of = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub rsa-bytes_of {𝓁} : rsa-bytes_of-given {𝓁, _}
+rsa-bytes_of = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.len - now.i;
+}
+
+abbrev pub rsa-is_less {𝓁} : rsa-is_less-given {𝓁, _}
+rsa-is_less = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.b - now.i;
+}
+
+abbrev pub rsa-sub_assign {𝓁} : rsa-sub_assign-given {𝓁, _}
+rsa-sub_assign = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.a - now.i;
+}
+
+abbrev pub rsa-impl-Modulus-double {𝓁} : rsa-impl-Modulus-double-given {𝓁, _}
+rsa-impl-Modulus-double = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.len - now.i;
+}
+
+abbrev pub rsa-impl-Modulus-mul {𝓁} : rsa-impl-Modulus-mul-given {𝓁, _}
+rsa-impl-Modulus-mul = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.len - now.i;
+  loop-j = λ now. ⊤;
+  loop-j-measure = λ now. now.len - now.j;
+  loop-j-2 = λ now. 1 ≤ now.j;
+  loop-j-2-measure = λ now. now.len - now.j;
+}
+
+abbrev pub rsa-public_operation {𝓁} : rsa-public_operation-given {𝓁, _}
+rsa-public_operation = record {
+  loop-b = λ now. ⊤;
+  loop-x = λ now. ⊤;
+  loop-i = λ now. now.i ≤ 64;
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub rsa-r_squared {𝓁} : rsa-r_squared-given {𝓁, _}
+rsa-r_squared = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.width - now.i;
+  loop-bit = λ now. now.bit ≤ 64;
+  loop-bit-measure = λ now. now.bit;
+}
+
+abbrev pub rsa-strip_zeros {𝓁} : rsa-strip_zeros-given {𝓁, _}
+rsa-strip_zeros = record {
+  loop-skip = λ now. ⊤;
+  loop-skip-measure = λ now. length now.bytes - now.skip;
+}
+
+abbrev pub rsa-copy_into {𝓁} : rsa-copy_into-given {𝓁, _}
+rsa-copy_into = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. length now.from - now.i;
+}
+
+abbrev pub rsa-mgf1 {𝓁} : rsa-mgf1-given {𝓁, _}
+rsa-mgf1 = record {
+  loop-counter = λ now. ⊤;
+  loop-counter-measure = λ now. now.blocks - now.counter;
+}
+
+abbrev pub rsa-verify_pss {𝓁} : rsa-verify_pss-given {𝓁, _}
+rsa-verify_pss = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. now.db_len - now.i;
+  loop-i-2 = λ now. ⊤;
+  loop-i-2-measure = λ now. now.zeros - now.i;
+}

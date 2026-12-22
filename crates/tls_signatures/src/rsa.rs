@@ -326,7 +326,12 @@ fn copy_into(v: &mut [u8], at: usize, from: &[u8]) {
 /// MGF1 of RFC 8017, B.2.1: `len` bytes.
 fn mgf1(hash: Hash, seed: &[u8], len: usize) -> Vec<u8> {
     let mut out = Vec::new();
-    let blocks = len.div_ceil(hash.size());
+    let size = hash.size();
+    if size == 0 {
+        // Never: each hash here has 32 bytes or more.
+        return out;
+    }
+    let blocks = len.div_ceil(size);
     let mut counter = 0usize;
     while counter < blocks {
         let c = (counter as u32).to_be_bytes();
