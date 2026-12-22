@@ -1,0 +1,15 @@
+[package]
+name = "tls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tls_crypto = { path = "../tls_crypto" }
+tls_signatures = { path = "../tls_signatures" }
+tls_x509 = { path = "../tls_x509" }
+tls_x25519 = { path = "../tls_x25519" }

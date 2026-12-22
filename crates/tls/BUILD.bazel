@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "tls",
+    root = "src/total.rt",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//crates/tls_crypto",
+        "//crates/tls_signatures",
+        "//crates/tls_x509",
+        "//crates/tls_x25519",
+    ],
+)

@@ -1,0 +1,22 @@
+// The crate's root in the builds with proofs, where `lib.rs` can't say this: all
+// functions here end, and none of them panics.
+
+#![dialect(Rust)]
+#![total]
+#![targets("x86_64-linux")]
+
+mod alert;
+mod config;
+mod handshake;
+mod quic;
+mod record;
+
+pub use alert::{Alert, Error};
+pub use config::{ClientConfig, Entropy, Identity, ServerConfig, Verify};
+pub use handshake::{Event, Handshake, Level, Secrets};
+pub use quic::{HeaderKey, PacketKey, Version, initial_secrets, next_secret};
+pub use record::Session;
+
+pub use tls_crypto::Suite;
+pub use tls_signatures::{PublicKey, Scheme, SigningKey};
+pub use tls_x509::{Certificate, Roots, ServerName};

@@ -1,0 +1,12 @@
+[package]
+name = "tls_x509"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tls_signatures = { path = "../tls_signatures" }

@@ -1,0 +1,24 @@
+// The crate's root in the builds with proofs, where `lib.rs` can't say this: all
+// functions here end, and none of them panics.
+
+#![dialect(Rust)]
+#![total]
+#![targets("x86_64-linux")]
+
+mod certificate;
+mod der;
+mod error;
+mod make;
+mod name;
+mod pem;
+mod roots;
+mod verify;
+
+pub use certificate::{Certificate, Extension};
+pub use der::{Reader, Writer};
+pub use error::Error;
+pub use make::{Params, self_signed};
+pub use name::ServerName;
+pub use pem::{pem_blocks, pem_certificates, pem_private_key};
+pub use roots::{Anchor, Roots};
+pub use verify::{Usage, check_self_signed, verify_chain};
