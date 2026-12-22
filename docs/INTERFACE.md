@@ -4,8 +4,8 @@ What the crates offer to their users, above all to a QUIC that takes the handsha
 without TLS's records (RFC 9001). Nothing here opens a socket, reads a clock or makes a
 random number: the caller gives bytes, the time (`now`, seconds since 1970) and entropy.
 
-All of it is written and tested (see the README); Rattle hasn't checked it yet. Changes
-since the first version are listed at the end.
+All of it is written and tested, and Rattle proves that none of it panics or runs forever
+(see the README). Changes since the first version are listed at the end.
 
 ## The handshake, by level
 

@@ -7,8 +7,11 @@ reads a clock or makes a random number.
 It is new, nobody has audited it, and it is not ready for anything with something to lose.
 
 [docs/INTERFACE.md](docs/INTERFACE.md) describes the interface. The code is tested, as
-below, but Rattle hasn't checked it yet: nothing here is proved so far, except what the
-vendored crates bring from their own projects.
+below, and Rattle accepts the proofs of all 17 crates: no function in them panics, and each
+one ends, whatever its input. That is all that is proved of the four crates written here.
+It says nothing of whether they compute the right thing, which only the tests check, and
+nothing of time or of what Cargo builds. The vendored hashes and ciphers are also proved to
+compute what their standards define. [SOUNDNESS.md](SOUNDNESS.md) has the details.
 
 | Crate | What it does |
 |---|---|
@@ -27,7 +30,7 @@ workspace builds and tests without Rattle.
 
 ## Tests
 
-`cargo test --release --workspace` passes 130 tests, with 1 ignored that reads the system's
+`cargo test --release --workspace` passes 131 tests, with 1 ignored that reads the system's
 roots. Among them:
 
 | Crate | What is checked |
@@ -45,3 +48,28 @@ Against other stacks, with `crates/tls/examples/interop.rs` (see
 - 11 cases against rustls 0.23 with ring, client and server, with and without client
   certificates and with a wrong name, all passed. The rustls side is a small program that
   needs crates.io, so it isn't in this repository.
+
+## Proofs
+
+```sh
+bazel build //...    # x86-64 Linux, with Rattle in ../rattle
+```
+
+checks every proof and exits with 0 only if all hold. With Rattle at 3237c1496, it did, for
+all 17 crates and their builds with tests. That is the verdict of `#![total]` for each: in
+`tls`, `tls_crypto`, `tls_signatures`, `tls_x509` and `tls_x25519` it is the only claim, and
+the other 12 vendored crates add the `ensures` that their own projects proved. No goal is left
+open, and nothing is unproved or assumed. The proofs of the new code are the measures and
+bounds of its loops in each crate's `proofs/Invariants.antt`; the default tactic does the
+rest.
+
+The build took 410.6 s from an empty cache, Rattle's library included, on a machine of 32
+virtual CPUs that others were using too, and 19 to 26 s after a change to one crate.
+
+`tools/break_proofs.py FOLDER` breaks the new crates in 20 places, one at a time: slices and
+indices past the end, DER, record and message parsers without their length checks, sums
+that overflow, differences that underflow, a division by zero and loops that don't end. The
+build refused each of the 20 with open goals. It accepted the 2 changes that look alike but
+are safe. That took 1,453 s, on the same code as this page and on a machine that others
+kept busy.
+
