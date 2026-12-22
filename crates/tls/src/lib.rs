@@ -6,10 +6,16 @@
 // `Session` puts it under TLS's record layer, for TCP. `quic` has QUIC's keys.
 
 mod alert;
+mod client;
 mod config;
 mod handshake;
+mod messages;
+mod peer;
 mod quic;
 mod record;
+mod schedule;
+mod server;
+mod wire;
 
 pub use alert::{Alert, Error};
 pub use config::{ClientConfig, Entropy, Identity, ServerConfig, Verify};
@@ -21,5 +27,11 @@ pub use tls_crypto::Suite;
 pub use tls_signatures::{PublicKey, Scheme, SigningKey};
 pub use tls_x509::{Certificate, Roots, ServerName};
 
+#[cfg(test)]
+mod rfc8448_tests;
+#[cfg(test)]
+mod rfc8448_vectors;
+#[cfg(test)]
+mod session_tests;
 #[cfg(test)]
 mod tests;

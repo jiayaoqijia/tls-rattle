@@ -6,10 +6,16 @@
 #![targets("x86_64-linux")]
 
 mod alert;
+mod client;
 mod config;
 mod handshake;
+mod messages;
+mod peer;
 mod quic;
 mod record;
+mod schedule;
+mod server;
+mod wire;
 
 pub use alert::{Alert, Error};
 pub use config::{ClientConfig, Entropy, Identity, ServerConfig, Verify};
