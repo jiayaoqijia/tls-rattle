@@ -4,8 +4,8 @@ What the crates offer to their users, above all to a QUIC that takes the handsha
 without TLS's records (RFC 9001). Nothing here opens a socket, reads a clock or makes a
 random number: the caller gives bytes, the time (`now`, seconds since 1970) and entropy.
 
-The functions are written and the names are settled. Until a crate's tests pass, its
-bodies may still be stubs: see the README's table for what works.
+All of it is written and tested (see the README); Rattle hasn't checked it yet. Changes
+since the first version are listed at the end.
 
 ## The handshake, by level
 
@@ -35,7 +35,10 @@ for event in hs.take_events() {
 | `take_events() -> Vec<Event>` | In order: `Secrets`, `PeerCertificates`, `Done`, `KeyUpdate`. |
 | `Secrets { level, suite, client, server }` | Both traffic secrets of a level (RFC 8446, 7.1). Handshake keys come after the ServerHello. The server gets the application's secrets as soon as it has sent its Finished, the client once it has the server's Finished. |
 | `accept_peer()`, `refuse_peer(alert)` | With `Verify::Caller`, after `Event::PeerCertificates`. By then the peer has proved, by its CertificateVerify, that it holds the key of its first certificate. The handshake waits until one of the two is called. |
+| `waits_for_decision() -> bool` | Whether the handshake waits for `accept_peer` or `refuse_peer`. |
 | `peer_certificates() -> &[Vec<u8>]` | DER, the peer's own first, as it sent them. |
+| `peer_key() -> Option<&PublicKey>` | The key of the peer's first certificate, once it came. libp2p's check of its extension needs it. |
+| `error() -> Option<&Error>` | The error that ended the handshake, if one did. |
 | `alpn()`, `peer_transport_parameters()`, `suite()`, `server_name()`, `is_done()`, `is_client()` | |
 | `Error` | `Local { alert, reason }`: we found a fault, and QUIC sends CRYPTO_ERROR `0x100 + alert.0`. `Certificate(tls_x509::Error)`: the peer's certificates were refused, and `error.alert()` gives the alert. `Peer(alert)`, `Closed`: only from `Session`. |
 
@@ -116,5 +119,14 @@ The labels are "quic key", "quic iv", "quic hp" and "quic ku", or those of versi
 
 `Session::client(..)` and `Session::server(..)` wrap a `Handshake` in records:
 `receive(bytes)`, `take_output()`, `write(data)`, `read()`, `is_ready()`, `is_closed()`
-(close_notify came), `close()`, `update_keys(ask_peer)`, `handshake()`. On an error, the
-alert is already in the output.
+(close_notify came), `close()`, `update_keys(ask_peer)`, `error()`, `handshake()`, and with
+`Verify::Caller` `waits_for_decision()`, `accept_peer()` and `refuse_peer(alert)`. On an
+error, the alert is already in the output.
+
+## Changes since the first version (9432281)
+
+- `Session::accept_peer()`, `Session::refuse_peer(alert)` and `Session::error()` are new;
+  `Session::handshake_mut()` is gone, since a decision taken on the inner handshake would
+  skip the records.
+- `Handshake::error()` and `Handshake::peer_key()` are new.
+- `Handshake::waits_for_decision()` and `Session::waits_for_decision()` are new.
