@@ -37,6 +37,8 @@ pub struct Certificate {
     pub not_before: u64,
     pub not_after: u64,
     pub key: PublicKey,
+    /// The SubjectPublicKeyInfo, with its header, as it came
+    pub key_info: Vec<u8>,
     pub extensions: Vec<Extension>,
 }
 
@@ -149,7 +151,11 @@ impl Certificate {
         let issuer = fields.expect_whole(der::SEQUENCE)?;
         let (not_before, not_after) = validity(fields.expect(der::SEQUENCE)?)?;
         let subject = fields.expect_whole(der::SEQUENCE)?;
-        let key = public_key(fields.expect(der::SEQUENCE)?)?;
+        let (tag, key_value, key_info) = fields.element_whole()?;
+        if tag != der::SEQUENCE {
+            return Err(Error::Malformed);
+        }
+        let key = public_key(key_value)?;
         // The unique identifiers of RFC 5280, 4.1.2.8, which nothing uses.
         fields.optional(0x81)?;
         fields.optional(0x82)?;
@@ -169,6 +175,7 @@ impl Certificate {
             not_before,
             not_after,
             key,
+            key_info: key_info.to_vec(),
             extensions,
         })
     }

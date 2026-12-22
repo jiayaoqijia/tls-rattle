@@ -2,7 +2,7 @@ use super::NOW;
 use crate::certificate::oid;
 use crate::{
     Certificate, Error, Extension, Params, Roots, ServerName, Usage, check_self_signed,
-    self_signed, verify_chain,
+    public_key_info, self_signed, verify_chain,
 };
 use tls_signatures::SigningKey;
 
@@ -54,6 +54,20 @@ fn reads_back() {
         // The UTCTime and the GeneralizedTime.
         assert!(der.windows(15).any(|w| w == b"\x17\x0d250101000000Z"));
         assert!(der.windows(17).any(|w| w == b"\x18\x0f20600101000000Z"));
+    }
+}
+
+/// The SubjectPublicKeyInfo as it came, which libp2p signs, for P-256 and Ed25519.
+#[test]
+fn key_info_as_it_came() {
+    for key in keys() {
+        let der = self_signed(&key, &params(), &[7; 32]);
+        let certificate = Certificate::parse(&der).unwrap();
+        assert_eq!(certificate.key_info, public_key_info(&key.public_key()));
+        assert!(
+            der.windows(certificate.key_info.len())
+                .any(|w| w == certificate.key_info)
+        );
     }
 }
 

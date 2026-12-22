@@ -80,12 +80,14 @@ pub struct Entropy { random: [u8; 32], share: [u8; 32], signing: [u8; 32] }
 
 ```rust
 use tls_signatures::{SigningKey, PublicKey, Scheme};
-use tls_x509::{self_signed, Params, Extension, Certificate, check_self_signed};
+use tls_x509::{self_signed, public_key_info, Params, Extension, Certificate, check_self_signed};
 
 let key = SigningKey::Ed25519(seed);                 // or SigningKey::p256(&secret)?
 let der = self_signed(&key, &Params { serial, not_before, not_after,
                           common_name, dns_names, extensions }, &entropy32);
 let certificate = Certificate::parse(&der)?;         // fields: key, extensions, times..
+certificate.key_info                                 // its SubjectPublicKeyInfo, as it came
+public_key_info(&key.public_key())                   // the same, made from a key
 certificate.extension(&oid_value)                    // Option<&Extension>
 check_self_signed(&certificate, now)?;               // time and own signature
 public_key.verify(Scheme::EcdsaP256Sha256, message, der_signature) -> bool
@@ -130,3 +132,6 @@ error, the alert is already in the output.
   skip the records.
 - `Handshake::error()` and `Handshake::peer_key()` are new.
 - `Handshake::waits_for_decision()` and `Session::waits_for_decision()` are new.
+- `tls_x509::public_key_info(&key)` is exported, and `Certificate` has a new field,
+  `key_info`: its SubjectPublicKeyInfo with its header, as it came in the DER. libp2p
+  signs that after "libp2p-tls-handshake:".

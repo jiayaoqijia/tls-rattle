@@ -18,7 +18,7 @@ mod verify;
 pub use certificate::{Certificate, Extension};
 pub use der::{Reader, Writer};
 pub use error::Error;
-pub use make::{Params, self_signed};
+pub use make::{Params, public_key_info, self_signed};
 pub use name::ServerName;
 pub use pem::{pem_blocks, pem_certificates, pem_private_key};
 pub use roots::{Anchor, Roots};
