@@ -28,6 +28,8 @@ pub use tls_signatures::{PublicKey, Scheme, SigningKey};
 pub use tls_x509::{Certificate, Roots, ServerName};
 
 #[cfg(test)]
+mod quic_tests;
+#[cfg(test)]
 mod rfc8448_tests;
 #[cfg(test)]
 mod rfc8448_vectors;

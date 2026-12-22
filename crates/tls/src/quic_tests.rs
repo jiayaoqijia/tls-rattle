@@ -2,7 +2,9 @@
 // the Initial keys, the client's and the server's Initial packets, and a short packet
 // with ChaCha20-Poly1305.
 
-use super::*;
+use crate::handshake::Level;
+use crate::quic::*;
+use tls_crypto::{Suite, hkdf_expand_label, hkdf_extract};
 
 fn bytes(text: &str) -> Vec<u8> {
     (0..text.len() / 2)

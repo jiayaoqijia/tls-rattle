@@ -14,13 +14,13 @@ pub enum Version {
 }
 
 /// The salt of the Initial secrets of version 1 (RFC 9001, 5.2).
-const SALT_V1: [u8; 20] = [
+pub(crate) const SALT_V1: [u8; 20] = [
     0x38, 0x76, 0x2c, 0xf7, 0xf5, 0x59, 0x34, 0xb3, 0x4d, 0x17, 0x9a, 0xe6, 0xa4, 0xc8, 0x0c, 0xad,
     0xcc, 0xbb, 0x7f, 0x0a,
 ];
 
 /// The salt of version 2 (RFC 9369, 3.3.1).
-const SALT_V2: [u8; 20] = [
+pub(crate) const SALT_V2: [u8; 20] = [
     0x0d, 0xed, 0xe3, 0xde, 0xf7, 0x00, 0xa6, 0xdb, 0x81, 0x93, 0x81, 0xbe, 0x6e, 0x26, 0x9d, 0xcb,
     0xf9, 0xbd, 0x2e, 0xd9,
 ];
@@ -89,7 +89,7 @@ pub fn next_secret(version: Version, suite: Suite, secret: &[u8]) -> Vec<u8> {
 #[derive(Clone)]
 pub struct PacketKey {
     aead: Aead,
-    iv: [u8; 12],
+    pub(crate) iv: [u8; 12],
 }
 
 impl PacketKey {
@@ -157,7 +157,3 @@ impl HeaderKey {
         self.mask.mask(sample)
     }
 }
-
-#[cfg(test)]
-#[path = "quic_tests.rs"]
-mod quic_tests;
