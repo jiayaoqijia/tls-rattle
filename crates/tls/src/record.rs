@@ -233,7 +233,7 @@ impl Session {
         let mut end = text.len();
         for _ in 0..text.len() {
             match text.get(end.saturating_sub(1)) {
-                Some(0) => end -= 1,
+                Some(0) => end = end.saturating_sub(1),
                 _ => break,
             }
         }

@@ -1,0 +1,19 @@
+-- What holds in the loops, and what each `while` brings down to end.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.tls.crate.given use quic-impl-PacketKey-new-given, quic-impl-PacketKey-nonce-given
+from RattleGenerated.Prelude use ⊤, ◌-◌
+
+abbrev pub quic-impl-PacketKey-new {𝓁} : quic-impl-PacketKey-new-given {𝓁, _}
+quic-impl-PacketKey-new = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. 12 - now.i;
+}
+
+abbrev pub quic-impl-PacketKey-nonce {𝓁} : quic-impl-PacketKey-nonce-given {𝓁, _}
+quic-impl-PacketKey-nonce = record {
+  loop-i = λ now. ⊤;
+  loop-i-measure = λ now. 8 - now.i;
+}
