@@ -45,7 +45,7 @@ fn days_before_month(year: u64, month: u64) -> u64 {
     let mut days = 0u64;
     for m in 1..13u64 {
         if m < month {
-            days += days_in_month(year, m);
+            days = days.saturating_add(days_in_month(year, m));
         }
     }
     days
@@ -82,7 +82,7 @@ pub fn civil(time: u64) -> (u64, u64, u64, u64, u64, u64) {
         let length = if is_leap(year) { 366 } else { 365 };
         if days >= length {
             days -= length;
-            year += 1;
+            year = year.saturating_add(1);
         }
     }
     if year > 9999 {
@@ -99,7 +99,7 @@ pub fn civil(time: u64) -> (u64, u64, u64, u64, u64, u64) {
     (
         year,
         month,
-        days + 1,
+        days.saturating_add(1),
         rest / 3600,
         rest % 3600 / 60,
         rest % 60,
@@ -135,7 +135,7 @@ pub fn read(tag: u8, text: &[u8]) -> Result<u64, Error> {
         // RFC 5280, 4.1.2.5.1: 50 to 99 are 19xx.
         (
             if short >= 50 {
-                1900 + short
+                short.saturating_add(1900)
             } else {
                 2000 + short
             },

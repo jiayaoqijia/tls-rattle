@@ -1,0 +1,48 @@
+-- What holds in the loops, and what each `while` brings down to end.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.tls_x509.crate.given use
+    certificate-strip_zeros-given, der-impl-Writer-element-given, der-impl-Writer-unsigned-given,
+    name-ipv6-given, pem-trim_end-given
+from RattleGenerated.Prelude use length, pos, ⊤, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌, ◌≤ℤ◌
+
+abbrev pub certificate-strip_zeros {𝓁} : certificate-strip_zeros-given {𝓁, _}
+certificate-strip_zeros = record {
+  loop-start = λ now. ⊤;
+  loop-start-measure = λ now. length now.number - now.start;
+}
+
+abbrev pub der-impl-Writer-unsigned {𝓁} : der-impl-Writer-unsigned-given {𝓁, _}
+der-impl-Writer-unsigned = record {
+  loop-start = λ now. ⊤;
+  loop-start-measure = λ now. length now.number - now.start;
+}
+
+-- A byte of the length is counted at most once in each of the 8 rounds.
+abbrev pub der-impl-Writer-element {𝓁} : der-impl-Writer-element-given {𝓁, _}
+der-impl-Writer-element = record {
+  loop-left = λ now. pos now.count ≤ℤ now.for-counter;
+  loop-i = λ now. ⊤;
+}
+
+abbrev pub pem-trim_end {𝓁} : pem-trim_end-given {𝓁, _}
+pem-trim_end = record {
+  loop-end = λ now. ⊤;
+  loop-end-measure = λ now. now.end;
+}
+
+-- At most 8 groups before the gap and 8 after it, as the arrays `head` and `tail` hold.
+abbrev pub name-ipv6 {𝓁} : name-ipv6-given {𝓁, _}
+name-ipv6 = record {
+  loop-at = λ now. (now.heads ≤ 8) × (now.tails ≤ 8);
+  loop-at-measure = λ now. now.groups_left;
+  loop-end = λ now. now.end ≤ length now.text.now;
+  loop-end-measure = λ now. length now.text - now.end;
+  loop-c = λ now. ⊤;
+  loop-i = λ now. (now.heads ≤ 8) × (now.tails ≤ 8);
+  loop-i-2 = λ now. ⊤;
+  loop-i-3 = λ now. ⊤;
+  loop-i-4 = λ now. ⊤;
+}
