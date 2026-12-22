@@ -7,3 +7,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+tls_aes_core = { path = "../tls_aes_core" }
+tls_aes_gcm = { path = "../tls_aes_gcm" }
+tls_chacha = { path = "../tls_chacha" }
+tls_chacha20_poly1305 = { path = "../tls_chacha20_poly1305" }
+tls_hkdf = { path = "../tls_hkdf" }
+tls_hmac = { path = "../tls_hmac" }
+tls_sha256 = { path = "../tls_sha256" }
+tls_sha512 = { path = "../tls_sha512" }

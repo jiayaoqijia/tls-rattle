@@ -1,10 +1,19 @@
 load("@rattle//bazel:rules.bzl", "rattle_library")
 
+# AES-GCM needs a processor with AVX2. Rattle compiles every program for x86-64-v3, and nothing checks that when it runs.
 rattle_library(
     name = "tls_crypto",
     root = "src/total.rt",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
+        "//crates/tls_aes_core",
+        "//crates/tls_aes_gcm",
+        "//crates/tls_chacha",
+        "//crates/tls_chacha20_poly1305",
+        "//crates/tls_hkdf",
+        "//crates/tls_hmac",
+        "//crates/tls_sha256",
+        "//crates/tls_sha512",
     ],
 )

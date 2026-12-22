@@ -1,0 +1,16 @@
+[package]
+name = "tls_hmac"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/plain.rs"
+
+[dependencies]
+tls_sha256 = { path = "../tls_sha256" }
+tls_sha512 = { path = "../tls_sha512" }

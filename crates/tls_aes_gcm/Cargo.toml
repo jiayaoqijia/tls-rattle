@@ -1,0 +1,15 @@
+[package]
+name = "tls_aes_gcm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/plain.rs"
+
+[dependencies]
+tls_aes_core = { path = "../tls_aes_core" }

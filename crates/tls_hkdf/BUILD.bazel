@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "tls_hkdf",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//crates/tls_hmac",
+        "//crates/tls_sha256",
+        "//crates/tls_sha512",
+    ],
+)
