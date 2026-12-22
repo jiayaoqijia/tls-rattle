@@ -6,5 +6,7 @@ rattle_library(
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
+        "//crates/tls_sha256",
+        "//crates/tls_sha512",
     ],
 )

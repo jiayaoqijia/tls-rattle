@@ -5,8 +5,14 @@
 #![total]
 #![targets("x86_64-linux")]
 
+mod ecdsa;
+mod ed25519;
+mod field;
+mod hash;
 mod keys;
+mod rsa;
 mod scheme;
+mod weierstrass;
 
 pub use keys::{PublicKey, SigningKey};
 pub use scheme::Scheme;
