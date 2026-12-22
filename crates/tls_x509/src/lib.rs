@@ -9,6 +9,7 @@ mod make;
 mod name;
 mod pem;
 mod roots;
+mod time;
 mod verify;
 
 pub use certificate::{Certificate, Extension};

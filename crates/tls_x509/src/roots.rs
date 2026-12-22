@@ -1,6 +1,6 @@
 // The roots that are trusted: the ends of chains.
 
-use crate::certificate::Certificate;
+use crate::certificate::parse_anchor;
 use crate::error::Error;
 use crate::pem::pem_certificates;
 use tls_signatures::PublicKey;
@@ -27,13 +27,12 @@ impl Roots {
         }
     }
 
-    /// Adds the root of a certificate in DER.
+    /// Adds the root of a certificate in DER. Only its subject and its key are read, so
+    /// versions 1 and 3 and any algorithm of its own signature are taken; its key must be
+    /// one that is supported.
     pub fn add(&mut self, der: &[u8]) -> Result<(), Error> {
-        let certificate = Certificate::parse(der)?;
-        self.anchors.push(Anchor {
-            subject: certificate.subject,
-            key: certificate.key,
-        });
+        let (subject, key) = parse_anchor(der)?;
+        self.anchors.push(Anchor { subject, key });
         Ok(())
     }
 
