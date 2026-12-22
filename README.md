@@ -36,3 +36,12 @@ roots. Among them:
 | `tls_signatures` | Wycheproof: 368 valid and 620 invalid ECDSA signatures on P-256 and P-384, 117 valid, 64 invalid and 29 "acceptable" Ed25519 ones, and 182 valid and 840 invalid RSA ones (PKCS#1 v1.5 at 2048 bits, PSS at 2048 and 4096). RFC 8032 and RFC 6979. |
 | `tls_x509` | 57 certificates and keys made with OpenSSL: chains, names, constraints, uses and times. Every byte of four certificates changed, and 10,000 random changes. |
 | `tls_crypto` and the vendored crates | RFCs 8448, 4231, 5869 and 8439, FIPS 197 and 180-4, and the GCM test cases |
+
+Against other stacks, with `crates/tls/examples/interop.rs` (see
+[tools/interop](tools/interop)), these ran on a Mac:
+
+- 33 cases against OpenSSL 4.1.1's `s_server` and `s_client` and against curl 8.14.1
+  (LibreSSL 3.3.6), all passed;
+- 11 cases against rustls 0.23 with ring, client and server, with and without client
+  certificates and with a wrong name, all passed. The rustls side is a small program that
+  needs crates.io, so it isn't in this repository.
