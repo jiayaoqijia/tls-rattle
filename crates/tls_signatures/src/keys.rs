@@ -11,7 +11,10 @@ pub enum PublicKey {
     P384(Vec<u8>),
     Ed25519([u8; 32]),
     /// The modulus and the public exponent, as big-endian numbers without leading zeros
-    Rsa { modulus: Vec<u8>, exponent: Vec<u8> },
+    Rsa {
+        modulus: Vec<u8>,
+        exponent: Vec<u8>,
+    },
 }
 
 impl PublicKey {
