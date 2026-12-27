@@ -90,6 +90,8 @@ pub struct Session {
     closed: bool,
     /// Whether we sent it
     sent_close: bool,
+    /// Whether the peer asked for a KeyUpdate that wasn't sent yet
+    update_wanted: bool,
     failed: Option<Error>,
 }
 
@@ -126,6 +128,7 @@ impl Session {
             write_application: None,
             closed: false,
             sent_close: false,
+            update_wanted: false,
             failed,
         };
         if session.failed.is_none()
@@ -146,7 +149,10 @@ impl Session {
             return Ok(());
         }
         self.input.extend_from_slice(bytes);
-        let result = self.records();
+        let mut result = self.records();
+        if result.is_ok() {
+            result = self.answer_update();
+        }
         if let Err(error) = &result {
             self.fail(error.clone());
         }
@@ -191,6 +197,19 @@ impl Session {
             self.pump()?;
         }
         Ok(())
+    }
+
+    /// One KeyUpdate answers all that asked for one while this side was silent
+    /// (RFC 8446, 4.6.3), and none goes after close_notify.
+    fn answer_update(&mut self) -> Result<(), Error> {
+        if !self.update_wanted {
+            return Ok(());
+        }
+        self.update_wanted = false;
+        if self.sent_close {
+            return Ok(());
+        }
+        self.send_update(false)
     }
 
     /// Handles one record, with its header.
@@ -319,7 +338,7 @@ impl Session {
                         self.read = Some(read.next()?);
                     }
                     if requested {
-                        self.send_update(false)?;
+                        self.update_wanted = true;
                     }
                 }
                 Event::PeerCertificates => {}
