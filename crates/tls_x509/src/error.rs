@@ -21,7 +21,8 @@ pub enum Error {
     NotCa,
     /// A certificate's key usage or extended key usage doesn't allow this use.
     WrongUse,
-    /// The chain is longer than a path length constraint allows, or too long in all.
+    /// The chain is longer than a path length constraint allows, or too long in all, or
+    /// its name constraints take too many comparisons.
     TooLong,
     /// The peer sent no certificate.
     Empty,
