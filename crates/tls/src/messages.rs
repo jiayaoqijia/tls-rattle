@@ -53,10 +53,39 @@ pub struct Extension<'a> {
     pub data: &'a [u8],
 }
 
+/// The numbers of two bytes that were seen, a bit for each. A block of 64 KiB holds
+/// 16,000 extensions or shares, and looking for each among those before would take
+/// a tenth of a second.
+struct Seen {
+    bits: Vec<u64>,
+}
+
+impl Seen {
+    fn new() -> Seen {
+        Seen {
+            bits: vec![0u64; 1024],
+        }
+    }
+
+    /// Whether `value` comes for the first time, which it then has.
+    fn first_time(&mut self, value: u16) -> bool {
+        let bit = 1u64 << (value % 64);
+        match self.bits.get_mut((value / 64) as usize) {
+            Some(word) => {
+                let first = *word & bit == 0;
+                *word |= bit;
+                first
+            }
+            None => false,
+        }
+    }
+}
+
 /// Reads a block of extensions, which may not have one type twice.
 pub fn extensions(block: &[u8]) -> Result<Vec<Extension<'_>>, Error> {
     let mut reader = Reader::new(block);
     let mut found: Vec<Extension<'_>> = Vec::new();
+    let mut seen = Seen::new();
     // Each turn reads four bytes or more, so there are no more turns than bytes.
     for _ in 0..block.len() {
         if reader.is_done() {
@@ -64,10 +93,8 @@ pub fn extensions(block: &[u8]) -> Result<Vec<Extension<'_>>, Error> {
         }
         let kind = reader.u16().ok_or(decode_error("an extension is cut"))?;
         let data = reader.vec16().ok_or(decode_error("an extension is cut"))?;
-        for other in &found {
-            if other.kind == kind {
-                return Err(illegal("an extension came twice"));
-            }
+        if !seen.first_time(kind) {
+            return Err(illegal("an extension came twice"));
         }
         found.push(Extension { kind, data });
     }
@@ -257,19 +284,16 @@ fn read_shares(data: &[u8]) -> Result<Option<[u8; 32]>, Error> {
     }
     let mut entries = Reader::new(list);
     let mut found = None;
-    let mut groups: Vec<u16> = Vec::new();
+    let mut groups = Seen::new();
     for _ in 0..list.len() {
         if entries.is_done() {
             break;
         }
         let group = entries.u16().ok_or(decode_error("key_share is cut"))?;
         let key = entries.vec16().ok_or(decode_error("key_share is cut"))?;
-        for other in &groups {
-            if *other == group {
-                return Err(illegal("key_share has a group twice"));
-            }
+        if !groups.first_time(group) {
+            return Err(illegal("key_share has a group twice"));
         }
-        groups.push(group);
         if group == X25519 {
             found = Some(share_of(key)?);
         }
