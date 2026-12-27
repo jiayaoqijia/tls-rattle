@@ -172,6 +172,15 @@ impl Parts {
     }
 }
 
+/// So many extensions that aren't critical, each of an OID of its own.
+fn many_extensions(count: usize) -> Vec<u8> {
+    let mut all = Vec::new();
+    for i in 0..count {
+        all.extend_from_slice(&extension(&[0x2a, 0x03, i as u8 & 0x7f], false, &[]));
+    }
+    all
+}
+
 #[test]
 fn by_hand() {
     let good = Parts::new();
@@ -181,6 +190,11 @@ fn by_hand() {
     assert_eq!(certificate.serial, [1, 2]);
     assert_eq!(certificate.issuer, name("issuer"));
     assert_eq!(certificate.extensions.len(), 1);
+    // 64 extensions are read.
+    let mut many = Parts::new();
+    many.extensions = tlv(0xa3, &[&tlv(0x30, &[&many_extensions(64)])]);
+    let certificate = Certificate::parse(&many.der()).unwrap();
+    assert_eq!(certificate.extensions.len(), 64);
     // A root may be of version 1 and have any serial number.
     let mut v1 = Parts::new();
     v1.version = Vec::new();
@@ -235,6 +249,9 @@ fn by_hand_refused() {
     let bc = extension(oid::BASIC_CONSTRAINTS, true, &[0x30, 0x00]);
     p.extensions = tlv(0xa3, &[&tlv(0x30, &[&bc, &bc])]);
     cases.push(("an extension twice", p, Error::Malformed));
+    let mut p = Parts::new();
+    p.extensions = tlv(0xa3, &[&tlv(0x30, &[&many_extensions(65)])]);
+    cases.push(("65 extensions", p, Error::Unsupported));
     let mut p = Parts::new();
     p.extensions = tlv(
         0xa3,

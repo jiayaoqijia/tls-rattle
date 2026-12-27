@@ -1,8 +1,13 @@
 // Chains of the vectors. The checks of the leaf alone come before any signature; the
 // rest need `tls_signatures` to check signatures.
 
-use super::{NOW, cert, roots};
-use crate::{Certificate, Error, Roots, ServerName, Usage, check_self_signed, verify_chain};
+use super::{NOW, cert, roots, tlv};
+use crate::certificate::oid;
+use crate::{
+    Certificate, Error, Extension, Params, Roots, ServerName, Usage, check_self_signed,
+    self_signed, verify_chain,
+};
+use tls_signatures::SigningKey;
 
 fn chain(names: &[&str]) -> Vec<Vec<u8>> {
     let mut all = Vec::new();
@@ -306,4 +311,71 @@ fn many_candidates() {
     let name = ServerName::parse("server.example").unwrap();
     let found = verify_chain(&chain(&names), &only_other, Usage::Server, Some(&name), NOW);
     assert!(found.is_err());
+}
+
+/// A certificate of the name "x" that signs itself, with these dNSNames and extensions.
+fn of_x(key: &SigningKey, dns_names: Vec<String>, extensions: Vec<Extension>) -> Vec<u8> {
+    let params = Params {
+        serial: vec![1],
+        not_before: NOW - 86_400,
+        not_after: NOW + 86_400,
+        common_name: "x".to_string(),
+        dns_names,
+        extensions,
+    };
+    self_signed(key, &params, &[3; 32])
+}
+
+/// basicConstraints of a CA, and nameConstraints that permit these dNSNames.
+fn constrained_ca(permitted: &[&[u8]]) -> Vec<Extension> {
+    let mut subtrees = Vec::new();
+    for name in permitted {
+        subtrees.extend_from_slice(&tlv(0x30, &[&tlv(0x82, &[name])]));
+    }
+    vec![
+        Extension {
+            oid: oid::BASIC_CONSTRAINTS.to_vec(),
+            critical: true,
+            value: tlv(0x30, &[&[0x01, 0x01, 0xff]]),
+        },
+        Extension {
+            oid: oid::NAME_CONSTRAINTS.to_vec(),
+            critical: true,
+            value: tlv(0x30, &[&tlv(0xa0, &[&subtrees])]),
+        },
+    ]
+}
+
+/// Name constraints are checked before any signature, so certificates that nobody
+/// trusts could ask for billions of comparisons of names with them. Here each issuer
+/// would take about 400,000 before it fails on the last name, and the search stops at
+/// 250,000 in all.
+#[test]
+fn costly_name_constraints() {
+    let key = SigningKey::Ed25519([0x24; 32]);
+    let mut names = vec!["server.example".to_string()];
+    for _ in 0..2000 {
+        names.push("a".to_string());
+    }
+    names.push("b".to_string());
+    let mut permitted: Vec<&[u8]> = vec![b"a"; 201];
+    permitted[0] = b"server.example";
+    let issuer = of_x(&key, Vec::new(), constrained_ca(&permitted));
+    let mut all = vec![of_x(&key, names, Vec::new())];
+    for _ in 0..4 {
+        all.push(issuer.clone());
+    }
+    let name = ServerName::parse("server.example").unwrap();
+    let found = verify_chain(&all, &Roots::new(), Usage::Server, Some(&name), NOW);
+    assert_eq!(found, Err(Error::TooLong));
+
+    // With fewer names, the constraints are checked as before.
+    let mut names = vec!["server.example".to_string()];
+    for _ in 0..20 {
+        names.push("a".to_string());
+    }
+    names.push("b".to_string());
+    all[0] = of_x(&key, names, Vec::new());
+    let found = verify_chain(&all, &Roots::new(), Usage::Server, Some(&name), NOW);
+    assert_eq!(found, Err(Error::WrongName));
 }

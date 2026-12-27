@@ -79,6 +79,11 @@ const MAX_SERIAL: usize = 20;
 const MIN_RSA_MODULUS: usize = 128;
 const MAX_RSA_MODULUS: usize = 1024;
 
+/// The most extensions of a certificate. The web's have about ten and libp2p's one or
+/// two, and that each OID comes once is checked against all the others: 16,000 of them,
+/// as 128 KiB can hold, would take seconds.
+const MAX_EXTENSIONS: usize = 64;
+
 /// The version of a certificate, from the [0] that holds it.
 fn version(fields: &mut Reader) -> Result<u64, Error> {
     match fields.optional(0xa0)? {
@@ -451,6 +456,9 @@ fn extensions(wrapped: &[u8]) -> Result<Vec<Extension>, Error> {
         fields.finish()?;
         if id.is_empty() {
             return Err(Error::Malformed);
+        }
+        if found.len() >= MAX_EXTENSIONS {
+            return Err(Error::Unsupported);
         }
         for other in &found {
             if other.oid.as_slice() == id {

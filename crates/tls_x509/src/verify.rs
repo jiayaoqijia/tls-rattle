@@ -27,6 +27,10 @@ const MAX_CHAIN: usize = 16;
 /// The most signatures that one search checks, and the most steps it takes.
 const MAX_SIGNATURES: usize = 64;
 const MAX_STEPS: usize = 256;
+/// The most comparisons of names with name constraints that one search makes, as Go's
+/// crypto/x509 and rustls-webpki have it. They come before any signature, and a chain
+/// that fits in a TLS message could ask for billions.
+const MAX_COMPARISONS: usize = 250_000;
 
 /// Bits of keyUsage (RFC 5280, 4.2.1.3), counted from the first.
 const DIGITAL_SIGNATURE: u16 = 0x8000;
@@ -94,6 +98,7 @@ pub fn verify_chain(
         path: [0; MAX_INTERMEDIATES],
         depth: 0,
         signatures: 0,
+        comparisons: MAX_COMPARISONS,
         error: None,
     };
     match search.run() {
@@ -134,6 +139,8 @@ struct Search<'a> {
     path: [usize; MAX_INTERMEDIATES],
     depth: usize,
     signatures: usize,
+    /// The comparisons of names with constraints that are left
+    comparisons: usize,
     /// The first reason that a step failed
     error: Option<Error>,
 }
@@ -212,17 +219,19 @@ impl<'a> Search<'a> {
     }
 
     /// The checks of an issuer that would come at `self.depth` in the path.
-    fn check_candidate(&self, candidate: &Certificate) -> Result<(), Error> {
+    fn check_candidate(&mut self, candidate: &Certificate) -> Result<(), Error> {
         check_time(candidate, self.now)?;
         check_critical(candidate)?;
         check_issuer_use(candidate, self.depth, self.usage)?;
         if let Some(constraints) = candidate.extension(oid::NAME_CONSTRAINTS) {
             let constraints = Constraints::parse(&constraints.value)?;
-            constraints.check(self.leaf)?;
+            let leaf = self.leaf;
+            let issuers = self.issuers;
+            constraints.check(leaf, &mut self.comparisons)?;
             for i in 0..MAX_INTERMEDIATES {
                 if i < self.depth {
-                    if let Some(below) = self.issuers.get(self.path[i]) {
-                        constraints.check(below)?;
+                    if let Some(below) = issuers.get(self.path[i]) {
+                        constraints.check(below, &mut self.comparisons)?;
                     }
                 }
             }
@@ -258,6 +267,10 @@ impl<'a> Search<'a> {
                 if self.may_extend(top, index) {
                     pushed = true;
                     break;
+                }
+                // No other path is worth the search.
+                if self.comparisons == 0 {
+                    return Err(Error::TooLong);
                 }
             }
             if pushed {
@@ -618,9 +631,21 @@ impl<'a> Constraints<'a> {
         Ok(found)
     }
 
-    /// Whether the names of `certificate` keep to the constraints.
-    fn check(&self, certificate: &Certificate) -> Result<(), Error> {
+    /// Whether the names of `certificate` keep to the constraints. Each name takes one
+    /// comparison and one for each subtree from `left`; once there are too few, all of
+    /// them are gone and it gives TooLong.
+    fn check(&self, certificate: &Certificate, left: &mut usize) -> Result<(), Error> {
+        let cost = self
+            .permitted
+            .len()
+            .saturating_add(self.excluded.len())
+            .saturating_add(1);
         for (tag, name) in alt_names(certificate)? {
+            if *left < cost {
+                *left = 0;
+                return Err(Error::TooLong);
+            }
+            *left = left.saturating_sub(cost);
             let mut any_permitted = false;
             let mut permitted = false;
             for (kind, base) in &self.permitted {

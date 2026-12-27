@@ -30,7 +30,7 @@ workspace builds and tests without Rattle.
 
 ## Tests
 
-`cargo test --release --workspace` passes 131 tests, with 1 ignored that reads the system's
+`cargo test --release --workspace` passes 134 tests, with 1 ignored that reads the system's
 roots. Among them:
 
 | Crate | What is checked |

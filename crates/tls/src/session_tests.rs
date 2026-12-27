@@ -636,3 +636,30 @@ fn random_damage_to_every_message() {
         );
     }
 }
+
+/// One KeyUpdate answers all those that asked for one while this side was silent
+/// (RFC 8446, 4.6.3), not one each.
+#[test]
+fn one_answer_to_many_key_updates() {
+    let identity = identity(ed25519_key(28));
+    let config = ClientConfig::web(roots_of(&identity));
+    let (mut client, mut server) = connect(&config, &server_config(identity));
+    for _ in 0..100 {
+        server.update_keys(true).unwrap();
+    }
+    client.receive(&server.take_output()).unwrap();
+    let answer = client.take_output();
+    // A record of one KeyUpdate: the header, the message, its type and the tag.
+    assert_eq!(answer.len(), 5 + 5 + 1 + 16);
+    server.receive(&answer).unwrap();
+    talk(&mut client, &mut server);
+    // None after close_notify.
+    server.update_keys(true).unwrap();
+    let update = server.take_output();
+    client.close();
+    let close = client.take_output();
+    client.receive(&update).unwrap();
+    assert!(client.take_output().is_empty());
+    server.receive(&close).unwrap();
+    assert!(server.is_closed());
+}
