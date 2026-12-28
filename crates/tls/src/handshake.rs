@@ -58,7 +58,8 @@ pub enum Event {
     Done,
     /// Over TCP only: the peer sent a KeyUpdate after the handshake (RFC 8446, 4.6.3), and
     /// its next records use the next secret. `requested` asks us to update ours too.
-    /// `Session` does both. QUIC refuses such a message, as RFC 9001, 6, says.
+    /// `Session` does both. A KeyUpdate ends its record, so nothing may follow it in what
+    /// `receive` is given. QUIC refuses such a message, as RFC 9001, 6, says.
     KeyUpdate { requested: bool },
 }
 
@@ -278,7 +279,9 @@ impl Handshake {
             done = done.saturating_add(message.len());
             self.handle(&message)?;
             // What comes next has other keys, so it is in another record (RFC 8446, 5.1).
-            if self.common.read_level() != level {
+            let new_keys = self.common.read_level() != level
+                || message.first().copied() == Some(messages::KEY_UPDATE);
+            if new_keys {
                 if most > done {
                     return Err(unexpected("handshake data came before a key change"));
                 }

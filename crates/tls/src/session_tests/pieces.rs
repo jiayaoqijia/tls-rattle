@@ -277,6 +277,14 @@ fn nothing_follows_a_key_change() {
         }
         let finished = more(&client.take_output()[0].1, after);
         check(server.receive(Level::Handshake, &finished));
+        // A KeyUpdate, alone, in two pieces and after a ticket
+        let update = message(KEY_UPDATE, &[1]);
+        for (before, cut) in [(vec![], 0), (vec![], 3), (ticket(9), 0), (ticket(9), 15)] {
+            let (mut client, _, _) = handshakes(&config, &server_config);
+            let all = more(&more(&before, &update), after);
+            client.receive(Level::Application, &all[..cut]).unwrap();
+            check(client.receive(Level::Application, &all[cut..]));
+        }
     }
 }
 
@@ -396,6 +404,46 @@ fn random_records_in_random_pieces() {
         }
         assert_eq!(read, data.len());
     }
+}
+
+/// So many KeyUpdates may come without data between them, and no more. Records without
+/// data don't count as data.
+#[test]
+fn key_updates_without_data() {
+    let too_many = Some(Alert::UNEXPECTED_MESSAGE);
+    let (mut client, mut sealer) = ready_client();
+    for i in 0..3 {
+        for _ in 0..32 {
+            client.receive(&sealer.update(true)).unwrap();
+            // Each piece gets its answer.
+            assert_eq!(client.take_output().len(), 5 + 5 + 1 + 16);
+        }
+        client.receive(&sealer.seal(DATA, &[i])).unwrap();
+        assert_eq!(client.read(), [i]);
+    }
+    for _ in 0..32 {
+        client.receive(&sealer.update(false)).unwrap();
+        client.receive(&sealer.seal(DATA, &[])).unwrap();
+        client.receive(&sealer.seal(HANDSHAKE, &ticket(3))).unwrap();
+        client.receive(&sealer.seal(ALERT, &[1, 90])).unwrap();
+    }
+    assert!(client.take_output().is_empty());
+    let error = client.receive(&sealer.update(true)).unwrap_err();
+    assert_eq!(error.alert(), too_many);
+
+    // All at once
+    let (mut client, mut sealer) = ready_client();
+    let mut all = Vec::new();
+    for _ in 0..33 {
+        all.extend_from_slice(&sealer.update(true));
+    }
+    assert_eq!(client.receive(&all).unwrap_err().alert(), too_many);
+
+    // Two in one record: the second would come under the keys that the first ended.
+    let (mut client, mut sealer) = ready_client();
+    let two = message(KEY_UPDATE, &[0]).repeat(2);
+    let error = client.receive(&sealer.seal(HANDSHAKE, &two)).unwrap_err();
+    assert_eq!(error.alert(), too_many);
 }
 
 /// The least time of five runs, each from its own start.

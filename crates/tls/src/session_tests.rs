@@ -646,7 +646,7 @@ fn one_answer_to_many_key_updates() {
     let identity = identity(ed25519_key(28));
     let config = ClientConfig::web(roots_of(&identity));
     let (mut client, mut server) = connect(&config, &server_config(identity));
-    for _ in 0..100 {
+    for _ in 0..32 {
         server.update_keys(true).unwrap();
     }
     client.receive(&server.take_output()).unwrap();
