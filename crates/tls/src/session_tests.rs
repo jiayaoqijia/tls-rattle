@@ -9,6 +9,8 @@ use crate::{
 };
 use tls_x509::{Params, self_signed};
 
+mod pieces;
+
 /// A time inside the certificates' validity, in seconds since 1970.
 const NOW: u64 = 1_800_000_000;
 

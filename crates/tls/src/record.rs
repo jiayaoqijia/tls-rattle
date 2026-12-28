@@ -159,18 +159,23 @@ impl Session {
         result
     }
 
-    /// Handles each whole record that came.
+    /// Handles each whole record that came. What is left, less than a record, waits.
     fn records(&mut self) -> Result<(), Error> {
+        let mut input = std::mem::take(&mut self.input);
+        // How much of the input was handled. It is taken out at the end, all at once: that
+        // moves what follows, which a record of a few bytes isn't worth.
+        let mut done = 0usize;
         // Each record has five bytes or more.
-        for _ in 0..self.input.len() {
-            if self.closed || self.input.len() < 5 {
+        for _ in 0..input.len() {
+            if self.closed {
                 return Ok(());
             }
-            let (kind, length) = match (self.input.first(), self.input.get(3), self.input.get(4)) {
+            let rest = input.get(done..).unwrap_or(&[]);
+            let (kind, length) = match (rest.first(), rest.get(3), rest.get(4)) {
                 (Some(kind), Some(high), Some(low)) => {
                     (*kind, ((*high as usize) << 8) | *low as usize)
                 }
-                _ => return Ok(()),
+                _ => break,
             };
             // Refused from the header, without waiting for the rest.
             if kind != CHANGE_CIPHER_SPEC
@@ -187,15 +192,18 @@ impl Session {
             if length > MOST_SEALED || (kind != APPLICATION_DATA && length > MOST_PLAIN) {
                 return Err(Error::local(Alert::RECORD_OVERFLOW, "a record is too long"));
             }
-            let whole = length + 5;
-            if self.input.len() < whole {
-                return Ok(());
-            }
-            let rest = self.input.split_off(whole);
-            let record = std::mem::replace(&mut self.input, rest);
-            self.record(kind, &record)?;
+            let record = match rest.get(..length + 5) {
+                Some(record) => record,
+                None => break,
+            };
+            self.record(kind, record)?;
             self.pump()?;
+            done = done.saturating_add(record.len());
         }
+        if done > 0 {
+            input = input.split_off(done.min(input.len()));
+        }
+        self.input = input;
         Ok(())
     }
 

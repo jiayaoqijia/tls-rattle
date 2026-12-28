@@ -47,8 +47,8 @@ it. [The README](README.md#proofs) has the result.
 | `tls_crypto` uses the proved ciphers and hashes rightly | Its tests, with RFC 8448's and RFC 9001's values. Its functions have no `ensures` that ties them to the specs of the crates below. |
 | Constant time: secrets don't leak through time or memory | Some sources take care that no branch or index depends on a secret: see the comments of `tls_x25519`, `tls_aes_core`, `tls_aes_sixteen`, `tls_poly1305` and the curves of `tls_signatures`. Nothing is proved or measured about timing, a compiler may add branches, and nothing is wiped from memory. RSA is only verified here, with a public key. |
 | What a peer can make the code keep | Limits on messages, records and certificate chains in the code. Nothing proves a bound, and a program that runs out of memory stops. |
-| How long a call takes | Each one ends. Nothing is proved about how soon. |
-| What Cargo builds | Nothing. Cargo compiles each vendored crate from its `src/plain.rs`, a stand-in in plain Rust that Rattle never sees, and the four new crates with `rustc` from `src/lib.rs`, which only Cargo reads. The tests in `tests.rs`, `rfc8448_tests.rs`, `rfc8448_vectors.rs`, `session_tests.rs`, `quic_tests.rs` and `src/tests/` are Cargo's only. Use Cargo for tests and Bazel for the rest. |
+| How long a call takes | Each one ends. Nothing is proved about how soon. Tests compare the time of many small messages and records at once with that of a few at a time. |
+| What Cargo builds | Nothing. Cargo compiles each vendored crate from its `src/plain.rs`, a stand-in in plain Rust that Rattle never sees, and the four new crates with `rustc` from `src/lib.rs`, which only Cargo reads. The tests in `tests.rs`, `rfc8448_tests.rs`, `rfc8448_vectors.rs`, `session_tests.rs`, `quic_tests.rs`, `src/session_tests/` and `src/tests/` are Cargo's only. Use Cargo for tests and Bazel for the rest. |
 
 ## What the caller has to do right
 
