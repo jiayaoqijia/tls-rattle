@@ -9,6 +9,8 @@ use crate::{
 };
 use tls_x509::{Params, self_signed};
 
+mod pieces;
+
 /// A time inside the certificates' validity, in seconds since 1970.
 const NOW: u64 = 1_800_000_000;
 
@@ -644,7 +646,7 @@ fn one_answer_to_many_key_updates() {
     let identity = identity(ed25519_key(28));
     let config = ClientConfig::web(roots_of(&identity));
     let (mut client, mut server) = connect(&config, &server_config(identity));
-    for _ in 0..100 {
+    for _ in 0..32 {
         server.update_keys(true).unwrap();
     }
     client.receive(&server.take_output()).unwrap();

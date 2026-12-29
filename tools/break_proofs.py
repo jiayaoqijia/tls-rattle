@@ -51,12 +51,16 @@ FAULTS = [
          "                for i in 0..13 {\n                    nonce[i] = sample[i + 4];")]),
     ("tls_crypto", "hash.rs", "an index past the end", [("    for i in 0..48 {", "    for i in 0..65 {")]),
     ("tls", "record.rs", "a removed length check in the record parser", [
-        ("            if self.input.len() < whole {\n                return Ok(());\n            }\n", "")]),
+        ("            let record = match rest.get(..length + 5) {\n                Some(record) => record,\n"
+         "                None => break,\n            };\n",
+         "            let record = &rest[..length + 5];\n")]),
     ("tls", "record.rs", "a counter of records that overflows", [
         ("match self.count.checked_add(1) {", "match Some(self.count + 1) {")]),
     ("tls", "record.rs", "an underflow", [("        if end == 0 {\n", "        if end == usize::MAX {\n")]),
     ("tls", "handshake.rs", "a removed length check in the message parser", [
-        ("        if buffer.len() < whole {\n            return Ok(None);\n        }\n", "")]),
+        ("        match buffer.get(..length + 4) {\n            Some(message) => Ok(Some(message.to_vec())),\n"
+         "            None => Ok(None),\n        }\n",
+         "        Ok(Some(buffer[..length + 4].to_vec()))\n")]),
     ("tls", "handshake.rs", "a loop without an end", [("        for _ in 0..most {", "        loop {")]),
     ("tls", "wire.rs", "a slice past the end", [
         ("let found = self.bytes.get(self.at..end)?;", "let found = &self.bytes[self.at..end];")]),

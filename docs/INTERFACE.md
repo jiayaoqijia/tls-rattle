@@ -123,7 +123,8 @@ The labels are "quic key", "quic iv", "quic hp" and "quic ku", or those of versi
 `receive(bytes)`, `take_output()`, `write(data)`, `read()`, `is_ready()`, `is_closed()`
 (close_notify came), `close()`, `update_keys(ask_peer)`, `error()`, `handshake()`, and with
 `Verify::Caller` `waits_for_decision()`, `accept_peer()` and `refuse_peer(alert)`. On an
-error, the alert is already in the output.
+error, the alert is already in the output. A KeyUpdate has to be the last message of its
+record (RFC 8446, 5.1), and more than 32 of them without data in between end the session.
 
 ## Changes since the first version (9432281)
 

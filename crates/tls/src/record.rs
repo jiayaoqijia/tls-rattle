@@ -22,6 +22,10 @@ const MOST_SEALED: usize = MOST_PLAIN + 256;
 /// After so many records with one key, a new one is taken. RFC 8446, 5.5, allows 2^24.5
 /// for AES-GCM.
 const RECORDS_PER_KEY: u64 = 1 << 23;
+/// The most KeyUpdates that the peer may send without any data between them. Each one asks
+/// for new keys, which take as long as opening some KB. BoringSSL and rustls take 32, and
+/// Go 16.
+const MOST_UPDATES: usize = 32;
 
 /// The keys of one direction at one level.
 struct Direction {
@@ -92,6 +96,8 @@ pub struct Session {
     sent_close: bool,
     /// Whether the peer asked for a KeyUpdate that wasn't sent yet
     update_wanted: bool,
+    /// The peer's KeyUpdates since its last data
+    updates: usize,
     failed: Option<Error>,
 }
 
@@ -129,6 +135,7 @@ impl Session {
             closed: false,
             sent_close: false,
             update_wanted: false,
+            updates: 0,
             failed,
         };
         if session.failed.is_none()
@@ -159,18 +166,23 @@ impl Session {
         result
     }
 
-    /// Handles each whole record that came.
+    /// Handles each whole record that came. What is left, less than a record, waits.
     fn records(&mut self) -> Result<(), Error> {
+        let mut input = std::mem::take(&mut self.input);
+        // How much of the input was handled. It is taken out at the end, all at once: that
+        // moves what follows, which a record of a few bytes isn't worth.
+        let mut done = 0usize;
         // Each record has five bytes or more.
-        for _ in 0..self.input.len() {
-            if self.closed || self.input.len() < 5 {
+        for _ in 0..input.len() {
+            if self.closed {
                 return Ok(());
             }
-            let (kind, length) = match (self.input.first(), self.input.get(3), self.input.get(4)) {
+            let rest = input.get(done..).unwrap_or(&[]);
+            let (kind, length) = match (rest.first(), rest.get(3), rest.get(4)) {
                 (Some(kind), Some(high), Some(low)) => {
                     (*kind, ((*high as usize) << 8) | *low as usize)
                 }
-                _ => return Ok(()),
+                _ => break,
             };
             // Refused from the header, without waiting for the rest.
             if kind != CHANGE_CIPHER_SPEC
@@ -187,15 +199,18 @@ impl Session {
             if length > MOST_SEALED || (kind != APPLICATION_DATA && length > MOST_PLAIN) {
                 return Err(Error::local(Alert::RECORD_OVERFLOW, "a record is too long"));
             }
-            let whole = length + 5;
-            if self.input.len() < whole {
-                return Ok(());
-            }
-            let rest = self.input.split_off(whole);
-            let record = std::mem::replace(&mut self.input, rest);
-            self.record(kind, &record)?;
+            let record = match rest.get(..length + 5) {
+                Some(record) => record,
+                None => break,
+            };
+            self.record(kind, record)?;
             self.pump()?;
+            done = done.saturating_add(record.len());
         }
+        if done > 0 {
+            input = input.split_off(done.min(input.len()));
+        }
+        self.input = input;
         Ok(())
     }
 
@@ -297,6 +312,9 @@ impl Session {
             }
             ALERT => self.alert(content),
             APPLICATION_DATA if self.handshake.is_done() => {
+                if !content.is_empty() {
+                    self.updates = 0;
+                }
                 self.plain.extend_from_slice(content);
                 Ok(())
             }
@@ -334,6 +352,13 @@ impl Session {
                     }
                 }
                 Event::KeyUpdate { requested } => {
+                    self.updates = self.updates.saturating_add(1);
+                    if self.updates > MOST_UPDATES {
+                        return Err(Error::local(
+                            Alert::UNEXPECTED_MESSAGE,
+                            "too many KeyUpdates without data",
+                        ));
+                    }
                     if let Some(read) = &self.read {
                         self.read = Some(read.next()?);
                     }

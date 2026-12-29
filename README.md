@@ -30,12 +30,12 @@ workspace builds and tests without Rattle.
 
 ## Tests
 
-`cargo test --release --workspace` passes 134 tests, with 1 ignored that reads the system's
+`cargo test --release --workspace` passes 143 tests, with 1 ignored that reads the system's
 roots. Among them:
 
 | Crate | What is checked |
 |---|---|
-| `tls` | The traces of RFC 8448 (sections 3, 5 and 6): messages, key schedule, Finished and records, byte for byte, and the P-256 CertificateVerify of section 6. The traces' RSA key has 1024 bits and is refused, as every key under 2048 bits is. Clients and servers of this library in memory: every suite with P-256 and Ed25519 keys, ALPN, client certificates, the caller's decision, HelloRetryRequest, KeyUpdate, close_notify and QUIC's levels. Refusals of a wrong name, an expired or future certificate, an unknown root, a wrong signature and no common protocol or suite. Every byte of the server's first flight changed, the flight cut at every point and fed byte by byte, and 300 conversations damaged at random. RFC 9001 and RFC 9369's packets. |
+| `tls` | The traces of RFC 8448 (sections 3, 5 and 6): messages, key schedule, Finished and records, byte for byte, and the P-256 CertificateVerify of section 6. The traces' RSA key has 1024 bits and is refused, as every key under 2048 bits is. Clients and servers of this library in memory: every suite with P-256 and Ed25519 keys, ALPN, client certificates, the caller's decision, HelloRetryRequest, KeyUpdate, close_notify and QUIC's levels. Refusals of a wrong name, an expired or future certificate, an unknown root, a wrong signature and no common protocol or suite. Every byte of the server's first flight changed, the flight cut at every point and fed byte by byte, and 300 conversations damaged at random. Messages and records of random sizes in random pieces, and the time that many small ones take. RFC 9001 and RFC 9369's packets. |
 | `tls_signatures` | Wycheproof: 368 valid and 620 invalid ECDSA signatures on P-256 and P-384, 117 valid, 64 invalid and 29 "acceptable" Ed25519 ones, and 182 valid and 840 invalid RSA ones (PKCS#1 v1.5 at 2048 bits, PSS at 2048 and 4096). RFC 8032 and RFC 6979. |
 | `tls_x509` | 57 certificates and keys made with OpenSSL: chains, names, constraints, uses and times. Every byte of four certificates changed, and 10,000 random changes. |
 | `tls_crypto` and the vendored crates | RFCs 8448, 4231, 5869 and 8439, FIPS 197 and 180-4, and the GCM test cases |

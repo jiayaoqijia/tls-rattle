@@ -58,7 +58,8 @@ pub enum Event {
     Done,
     /// Over TCP only: the peer sent a KeyUpdate after the handshake (RFC 8446, 4.6.3), and
     /// its next records use the next secret. `requested` asks us to update ours too.
-    /// `Session` does both. QUIC refuses such a message, as RFC 9001, 6, says.
+    /// `Session` does both. A KeyUpdate ends its record, so nothing may follow it in what
+    /// `receive` is given. QUIC refuses such a message, as RFC 9001, 6, says.
     KeyUpdate { requested: bool },
 }
 
@@ -261,39 +262,53 @@ impl Handshake {
     /// Handles each whole message that waits, until none is left or the caller has to
     /// decide on certificates.
     fn process(&mut self) -> Result<(), Error> {
-        let mut most = 0usize;
-        for buffer in &self.buffers {
-            most = most.saturating_add(buffer.len());
-        }
+        let level = self.common.read_level();
+        let most = self.waiting(level);
+        // How much of what waits was handled. It is taken out at the end, all at once: that
+        // moves what follows, which a message of a few bytes isn't worth.
+        let mut done = 0usize;
         // Each message has four bytes or more, so there are no more turns than bytes.
         for _ in 0..most {
             if self.common.state == State::Decision {
-                return Ok(());
+                break;
             }
-            let level = self.common.read_level();
-            let message = match self.next_message(level)? {
+            let message = match self.message_at(level, done)? {
                 Some(message) => message,
-                None => return Ok(()),
+                None => break,
             };
+            done = done.saturating_add(message.len());
             self.handle(&message)?;
-            let now = self.common.read_level();
-            if now != level {
-                let left = match self.buffers.get(level.index()) {
-                    Some(buffer) => buffer.len(),
-                    None => 0,
-                };
-                if left > 0 {
+            // What comes next has other keys, so it is in another record (RFC 8446, 5.1).
+            let new_keys = self.common.read_level() != level
+                || message.first().copied() == Some(messages::KEY_UPDATE);
+            if new_keys {
+                if most > done {
                     return Err(unexpected("handshake data came before a key change"));
                 }
+                break;
             }
+        }
+        if done > 0
+            && let Some(buffer) = self.buffers.get_mut(level.index())
+        {
+            *buffer = buffer.split_off(done.min(buffer.len()));
         }
         Ok(())
     }
 
-    /// The next whole message at a level, with its header, if it is all there.
-    fn next_message(&mut self, level: Level) -> Result<Option<Vec<u8>>, Error> {
-        let buffer = match self.buffers.get_mut(level.index()) {
-            Some(buffer) => buffer,
+    /// How many bytes wait at a level.
+    fn waiting(&self, level: Level) -> usize {
+        match self.buffers.get(level.index()) {
+            Some(buffer) => buffer.len(),
+            None => 0,
+        }
+    }
+
+    /// The whole message that starts at a place in a level's buffer, with its header, if
+    /// it is all there.
+    fn message_at(&self, level: Level, start: usize) -> Result<Option<Vec<u8>>, Error> {
+        let buffer = match self.buffers.get(level.index()) {
+            Some(buffer) => buffer.get(start..).unwrap_or(&[]),
             None => return Ok(None),
         };
         if buffer.len() < 4 {
@@ -311,12 +326,10 @@ impl Handshake {
                 "a message is too long",
             ));
         }
-        let whole = length + 4;
-        if buffer.len() < whole {
-            return Ok(None);
+        match buffer.get(..length + 4) {
+            Some(message) => Ok(Some(message.to_vec())),
+            None => Ok(None),
         }
-        let rest = buffer.split_off(whole);
-        Ok(Some(std::mem::replace(buffer, rest)))
     }
 
     fn handle(&mut self, message: &[u8]) -> Result<(), Error> {
